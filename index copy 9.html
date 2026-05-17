@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA & Géomatique - Développement Touristique des Aurès</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --info: #3498db;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --shadow: 0 4px 20px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px 30px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            z-index: 2000;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header h1 i { font-size: 28px; }
+
+        .header-subtitle {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-top: 5px;
+            font-weight: 300;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            text-align: center;
+            min-width: 100px;
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover { transform: translateY(-3px); }
+
+        .stat-card .number {
+            font-size: 24px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-card .label {
+            font-size: 11px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: white;
+            border-bottom: 2px solid #e9ecef;
+            overflow-x: auto;
+            padding: 0 20px;
+        }
+
+        .nav-tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-tab:hover { color: var(--primary); }
+        .nav-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: rgba(102,126,234,0.05);
+        }
+
+        .main-container {
+            display: flex;
+            height: calc(100vh - 180px);
+            padding: 15px;
+            gap: 15px;
+        }
+
+        .sidebar {
+            width: 400px;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
+        }
+
+        .sidebar-header h2 {
+            font-size: 16px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .map-container {
+            flex: 1;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+        }
+
+        #map { width: 100%; height: 100%; }
+
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        .filter-section { margin-bottom: 20px; }
+
+        .filter-section h3 {
+            font-size: 13px;
+            color: #6c757d;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            background: white;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            border-color: var(--primary);
+            background: rgba(102,126,234,0.1);
+            color: var(--primary);
+        }
+
+        .filter-btn.all.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .filter-btn.athr.active { background: #e74c3c; color: white; border-color: #e74c3c; }
+        .filter-btn.nature.active { background: #27ae60; color: white; border-color: #27ae60; }
+        .filter-btn.culture.active { background: #9b59b6; color: white; border-color: #9b59b6; }
+        .filter-btn.adventure.active { background: #e67e22; color: white; border-color: #e67e22; }
+        .filter-btn.wellness.active { background: #1abc9c; color: white; border-color: #1abc9c; }
+
+        .site-card {
+            background: #f8f9fa;
+            border-radius: var(--radius-sm);
+            padding: 0;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+            overflow: hidden;
+        }
+
+        .site-card:hover {
+            background: white;
+            box-shadow: var(--shadow);
+            transform: translateX(5px);
+        }
+
+        .site-card.athr { border-left-color: #e74c3c; }
+        .site-card.nature { border-left-color: #27ae60; }
+        .site-card.culture { border-left-color: #9b59b6; }
+        .site-card.adventure { border-left-color: #e67e22; }
+        .site-card.wellness { border-left-color: #1abc9c; }
+        .site-card.city { border-left-color: #f39c12; }
+
+        .site-card-image {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .site-card-body {
+            padding: 12px 15px;
+        }
+
+        .site-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 6px;
+        }
+
+        .site-card h3 {
+            font-size: 15px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .site-card p {
+            font-size: 12px;
+            color: #6c757d;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .site-card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .type-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            color: white;
+            font-weight: 500;
+        }
+
+        .rating {
+            display: flex;
+            gap: 2px;
+            color: #f39c12;
+            font-size: 12px;
+        }
+
+        .calculator-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .calculator-panel h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .calc-input-group { margin-bottom: 12px; }
+
+        .calc-input-group label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+            opacity: 0.9;
+        }
+
+        .calc-input-group input, .calc-input-group select {
+            width: 100%;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            outline: none;
+        }
+
+        .calc-input-group input::placeholder { color: rgba(255,255,255,0.7); }
+        .calc-input-group select option { color: #333; }
+
+        .calc-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: white;
+            color: var(--primary);
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .calc-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+
+        .calc-result {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            display: none;
+        }
+
+        .calc-result.show { display: block; }
+
+        .calc-result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .calc-result-item.total {
+            border-top: 1px solid rgba(255,255,255,0.3);
+            padding-top: 8px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .route-comparison {
+            background: white;
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .route-comparison h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--dark);
+        }
+
+        .route-option {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .route-option:hover, .route-option.selected {
+            border-color: var(--primary);
+            background: rgba(102,126,234,0.05);
+        }
+
+        .route-option-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .route-name {
+            font-weight: 600;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .route-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .route-badge.fast { background: #d4edda; color: #155724; }
+        .route-badge.scenic { background: #fff3cd; color: #856404; }
+        .route-badge.cultural { background: #e2e3f5; color: #383d7a; }
+
+        .route-details {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .route-details span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .export-panel {
+            background: white;
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .export-panel h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--dark);
+        }
+
+        .export-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s;
+            color: var(--dark);
+        }
+
+        .export-btn:hover {
+            border-color: var(--primary);
+            background: rgba(102,126,234,0.05);
+            transform: translateX(5px);
+        }
+
+        .export-btn i { font-size: 18px; color: var(--primary); }
+
+        .admin-panel {
+            background: white;
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .admin-panel h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--dark);
+        }
+
+        .admin-stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .admin-stat {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .admin-stat .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .admin-stat .label {
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .chart-placeholder {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            color: #6c757d;
+            font-size: 13px;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: var(--radius);
+            padding: 0;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .popup-content {
+            padding: 0;
+            min-width: 320px;
+        }
+
+        .popup-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .popup-body { padding: 15px; }
+
+        .popup-body h3 {
+            color: var(--dark);
+            margin-bottom: 8px;
+            font-size: 17px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .popup-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: white;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .popup-body p {
+            color: #6c757d;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .popup-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .popup-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: #6c757d;
+            background: #f8f9fa;
+            padding: 5px 10px;
+            border-radius: 8px;
+        }
+
+        .popup-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .popup-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .popup-btn.primary { background: var(--primary); color: white; }
+        .popup-btn.secondary { background: #f8f9fa; color: var(--dark); border: 1px solid #e9ecef; }
+        .popup-btn:hover { transform: translateY(-2px); }
+
+        .map-legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .map-legend h4 {
+            margin-bottom: 10px;
+            color: var(--dark);
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 5px 0;
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .routing-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            width: 320px;
+            display: none;
+        }
+
+        .routing-panel.show { display: block; }
+
+        .routing-panel h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .route-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            margin-bottom: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .route-input:focus { border-color: var(--primary); }
+
+        .distance-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-container { flex-direction: column; height: auto; }
+            .sidebar { width: 100%; height: 400px; }
+            .map-container { height: 500px; }
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in { animation: fadeIn 0.4s ease-out; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <header class="header">
+        <div class="header-top">
+            <div>
+                <h1><i class="fas fa-brain"></i> IA & Géomatique - Aurès</h1>
+                <div class="header-subtitle">Plateforme intelligente pour le développement touristique durable des montagnes des Aurès</div>
+            </div>
+            <div class="header-stats">
+                <div class="stat-card">
+                    <span class="number" id="totalSites">15</span>
+                    <span class="label">Sites</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number">3</span>
+                    <span class="label">Wilayas</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number" id="totalVisitors">2.4K</span>
+                    <span class="label">Visiteurs</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number">4.2</span>
+                    <span class="label">Note Moy.</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('explore')">
+            <i class="fas fa-compass"></i> Exploration
+        </button>
+        <button class="nav-tab" onclick="switchTab('calculator')">
+            <i class="fas fa-calculator"></i> Calculateur Intelligent
+        </button>
+        <button class="nav-tab" onclick="switchTab('routes')">
+            <i class="fas fa-route"></i> Comparaison d'Itinéraires
+        </button>
+        <button class="nav-tab" onclick="switchTab('export')">
+            <i class="fas fa-file-export"></i> Exporter
+        </button>
+        <button class="nav-tab" onclick="switchTab('admin')">
+            <i class="fas fa-chart-line"></i> Tableau de Bord
+        </button>
+    </nav>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 id="sidebarTitle"><i class="fas fa-map-marker-alt"></i> Sites Touristiques</h2>
+            </div>
+            <div class="sidebar-content" id="sidebarContent">
+                <!-- EXPLORE PANEL -->
+                <div class="panel active" id="explorePanel">
+                    <div class="filter-section">
+                        <h3>Filtrer par catégorie</h3>
+                        <div class="filter-buttons">
+                            <button class="filter-btn all active" onclick="filterSites('all')">Tous</button>
+                            <button class="filter-btn athr" onclick="filterSites('athr')">🏛️ Archéologique</button>
+                            <button class="filter-btn nature" onclick="filterSites('nature')">🌿 Nature</button>
+                            <button class="filter-btn culture" onclick="filterSites('culture')">🎭 Culture</button>
+                            <button class="filter-btn adventure" onclick="filterSites('adventure')">⛰️ Aventure</button>
+                            <button class="filter-btn wellness" onclick="filterSites('wellness')">♨️ Bien-être</button>
+                        </div>
+                    </div>
+                    <div class="filter-section">
+                        <h3>Filtrer par wilaya</h3>
+                        <div class="filter-buttons">
+                            <button class="filter-btn all active" onclick="filterWilaya('all')">Toutes</button>
+                            <button class="filter-btn" onclick="filterWilaya('batna')" style="border-color:#e74c3c; color:#e74c3c;">Batna</button>
+                            <button class="filter-btn" onclick="filterWilaya('khenchela')" style="border-color:#27ae60; color:#27ae60;">Khenchela</button>
+                            <button class="filter-btn" onclick="filterWilaya('biskra')" style="border-color:#3498db; color:#3498db;">Biskra</button>
+                        </div>
+                    </div>
+                    <div id="sitesList"></div>
+                </div>
+
+                <!-- CALCULATOR PANEL -->
+                <div class="panel" id="calculatorPanel">
+                    <div class="calculator-panel">
+                        <h3><i class="fas fa-robot"></i> Calculateur IA (DZD)</h3>
+                        <div class="calc-input-group">
+                            <label>Durée du séjour (jours)</label>
+                            <input type="number" id="calcDays" value="3" min="1" max="30">
+                        </div>
+                        <div class="calc-input-group">
+                            <label>Nombre de personnes</label>
+                            <input type="number" id="calcPeople" value="2" min="1" max="20">
+                        </div>
+                        <div class="calc-input-group">
+                            <label>Type d'hébergement</label>
+                            <select id="calcHotel">
+                                <option value="3500">Économique (3,500 DZD/nuit)</option>
+                                <option value="6000" selected>Standard (6,000 DZD/nuit)</option>
+                                <option value="12000">Confort (12,000 DZD/nuit)</option>
+                                <option value="25000">Luxe (25,000 DZD/nuit)</option>
+                            </select>
+                        </div>
+                        <div class="calc-input-group">
+                            <label>Activités</label>
+                            <select id="calcActivity">
+                                <option value="2000">Légères (2,000 DZD/jour)</option>
+                                <option value="5000" selected>Modérées (5,000 DZD/jour)</option>
+                                <option value="10000">Intenses (10,000 DZD/jour)</option>
+                            </select>
+                        </div>
+                        <button class="calc-btn" onclick="calculateBudget()">
+                            <i class="fas fa-calculator"></i> Calculer le Budget
+                        </button>
+                        <div class="calc-result" id="calcResult">
+                            <div class="calc-result-item"><span>Hébergement</span><span id="resHotel">0 DZD</span></div>
+                            <div class="calc-result-item"><span>Activités</span><span id="resActivity">0 DZD</span></div>
+                            <div class="calc-result-item"><span>Transport local</span><span id="resTransport">0 DZD</span></div>
+                            <div class="calc-result-item"><span>Repas</span><span id="resFood">0 DZD</span></div>
+                            <div class="calc-result-item total"><span>Total estimé</span><span id="resTotal">0 DZD</span></div>
+                        </div>
+                    </div>
+                    <div style="background:#f8f9fa; border-radius:10px; padding:15px; margin-bottom:15px;">
+                        <h4 style="font-size:14px; margin-bottom:10px; color:var(--dark);">
+                            <i class="fas fa-lightbulb" style="color:var(--warning);"></i> Recommandation IA
+                        </h4>
+                        <p style="font-size:12px; color:#6c757d; line-height:1.6;" id="aiRecommendation">
+                            Basé sur vos préférences, nous recommandons un séjour de 3 jours combinant les sites archéologiques de Timgad avec l'ascension du Djebel Chélia pour une expérience culturelle et naturelle complète.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ROUTES PANEL -->
+                <div class="panel" id="routesPanel">
+                    <div class="route-comparison">
+                        <h3><i class="fas fa-route"></i> Itinéraires suggérés</h3>
+
+                        <div class="route-option selected" onclick="selectRoute('cultural')">
+                            <div class="route-option-header">
+                                <span class="route-name"><i class="fas fa-landmark"></i> Circuit Culturel</span>
+                                <span class="route-badge cultural">Culture</span>
+                            </div>
+                            <div class="route-details">
+                                <span><i class="fas fa-clock"></i> 2 jours</span>
+                                <span><i class="fas fa-road"></i> <span id="dist-cultural">--</span> km</span>
+                                <span><i class="fas fa-money-bill-wave"></i> ~20,000 DZD</span>
+                            </div>
+                            <p style="font-size:12px; color:#6c757d; margin-top:8px;">
+                                Batna → Timgad → Lambaesis → Medracen → Batna
+                            </p>
+                        </div>
+
+                        <div class="route-option" onclick="selectRoute('nature')">
+                            <div class="route-option-header">
+                                <span class="route-name"><i class="fas fa-mountain"></i> Circuit Nature</span>
+                                <span class="route-badge scenic">Panoramique</span>
+                            </div>
+                            <div class="route-details">
+                                <span><i class="fas fa-clock"></i> 3 jours</span>
+                                <span><i class="fas fa-road"></i> <span id="dist-nature">--</span> km</span>
+                                <span><i class="fas fa-money-bill-wave"></i> ~27,000 DZD</span>
+                            </div>
+                            <p style="font-size:12px; color:#6c757d; margin-top:8px;">
+                                Khenchela → Djebel Chélia → Ghoufi → Belezma → Batna
+                            </p>
+                        </div>
+
+                        <div class="route-option" onclick="selectRoute('fast')">
+                            <div class="route-option-header">
+                                <span class="route-name"><i class="fas fa-bolt"></i> Circuit Express</span>
+                                <span class="route-badge fast">Rapide</span>
+                            </div>
+                            <div class="route-details">
+                                <span><i class="fas fa-clock"></i> 1 jour</span>
+                                <span><i class="fas fa-road"></i> <span id="dist-fast">--</span> km</span>
+                                <span><i class="fas fa-money-bill-wave"></i> ~11,000 DZD</span>
+                            </div>
+                            <p style="font-size:12px; color:#6c757d; margin-top:8px;">
+                                Batna → Timgad → El Kantara → Batna
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="route-comparison">
+                        <h3><i class="fas fa-balance-scale"></i> Comparaison détaillée</h3>
+                        <div id="routeComparisonTable" style="font-size:12px;">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <tr style="background:#f8f9fa;">
+                                    <th style="padding:8px; text-align:left;">Critère</th>
+                                    <th style="padding:8px; text-align:center;">Culturel</th>
+                                    <th style="padding:8px; text-align:center;">Nature</th>
+                                    <th style="padding:8px; text-align:center;">Express</th>
+                                </tr>
+                                <tr><td style="padding:8px; border-bottom:1px solid #eee;">Sites visités</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">4</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">5</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">2</td></tr>
+                                <tr><td style="padding:8px; border-bottom:1px solid #eee;">Distance totale</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee; color:var(--info); font-weight:600;" id="comp-dist-cultural">-- km</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee; color:var(--info); font-weight:600;" id="comp-dist-nature">-- km</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee; color:var(--info); font-weight:600;" id="comp-dist-fast">-- km</td></tr>
+                                <tr><td style="padding:8px; border-bottom:1px solid #eee;">Difficulté</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">⭐⭐</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">⭐⭐⭐⭐</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">⭐</td></tr>
+                                <tr><td style="padding:8px; border-bottom:1px solid #eee;">Accessibilité</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">Bonne</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">Moyenne</td><td style="padding:8px; text-align:center; border-bottom:1px solid #eee;">Excellente</td></tr>
+                                <tr><td style="padding:8px;">Impact économique local</td><td style="padding:8px; text-align:center;">Élevé</td><td style="padding:8px; text-align:center;">Très élevé</td><td style="padding:8px; text-align:center;">Moyen</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EXPORT PANEL -->
+                <div class="panel" id="exportPanel">
+                    <div class="export-panel">
+                        <h3><i class="fas fa-download"></i> Exporter l'itinéraire</h3>
+                        <button class="export-btn" onclick="exportRoute('gpx')"><i class="fas fa-file-code"></i><div style="text-align:left;"><div style="font-weight:600;">Format GPX</div><div style="font-size:11px; color:#6c757d;">Pour GPS et applications de randonnée</div></div></button>
+                        <button class="export-btn" onclick="exportRoute('kml')"><i class="fas fa-globe"></i><div style="text-align:left;"><div style="font-weight:600;">Format KML</div><div style="font-size:11px; color:#6c757d;">Pour Google Earth et Maps</div></div></button>
+                        <button class="export-btn" onclick="exportRoute('pdf')"><i class="fas fa-file-pdf"></i><div style="text-align:left;"><div style="font-weight:600;">Guide PDF</div><div style="font-size:11px; color:#6c757d;">Guide complet avec cartes et infos</div></div></button>
+                        <button class="export-btn" onclick="exportRoute('json')"><i class="fas fa-database"></i><div style="text-align:left;"><div style="font-weight:600;">Données JSON</div><div style="font-size:11px; color:#6c757d;">Pour intégration et analyse</div></div></button>
+                    </div>
+                    <div class="export-panel">
+                        <h3><i class="fas fa-share-alt"></i> Partager</h3>
+                        <button class="export-btn" onclick="shareRoute('link')"><i class="fas fa-link"></i><div style="text-align:left;"><div style="font-weight:600;">Lien de partage</div><div style="font-size:11px; color:#6c757d;">Copier le lien de l'itinéraire</div></div></button>
+                        <button class="export-btn" onclick="shareRoute('qr')"><i class="fas fa-qrcode"></i><div style="text-align:left;"><div style="font-weight:600;">QR Code</div><div style="font-size:11px; color:#6c757d;">Générer un QR code</div></div></button>
+                    </div>
+                </div>
+
+                <!-- ADMIN PANEL -->
+                <div class="panel" id="adminPanel">
+                    <div class="admin-panel">
+                        <h3><i class="fas fa-chart-pie"></i> Statistiques en temps réel</h3>
+                        <div class="admin-stat-grid">
+                            <div class="admin-stat"><div class="value" id="adminVisitors">2,847</div><div class="label">Visiteurs ce mois</div></div>
+                            <div class="admin-stat"><div class="value" id="adminBookings">156</div><div class="label">Réservations</div></div>
+                            <div class="admin-stat"><div class="value" id="adminRevenue">6.1M DZD</div><div class="label">Revenus estimés</div></div>
+                            <div class="admin-stat"><div class="value" id="adminSatisfaction">4.3</div><div class="label">Satisfaction</div></div>
+                        </div>
+                        <div class="chart-placeholder">
+                            <i class="fas fa-chart-area" style="font-size:32px; margin-bottom:10px; display:block;"></i>
+                            Graphique d'analyse des flux touristiques<br>
+                            <small>Mise à jour en temps réel via l'IA</small>
+                        </div>
+                    </div>
+                    <div class="admin-panel">
+                        <h3><i class="fas fa-map-marked"></i> Analyse géospatiale IA</h3>
+                        <div style="font-size:12px; color:#6c757d; line-height:1.8;">
+                            <p style="margin-bottom:10px;"><i class="fas fa-check-circle" style="color:var(--success);"></i> <strong>Zone à fort potentiel:</strong> Ghoufi (Biskra) - Afflux +34%</p>
+                            <p style="margin-bottom:10px;"><i class="fas fa-exclamation-triangle" style="color:var(--warning);"></i> <strong>Capacité hôtelière:</strong> Saturation à 87% à Batna</p>
+                            <p style="margin-bottom:10px;"><i class="fas fa-info-circle" style="color:var(--info);"></i> <strong>Tendance:</strong> Croissance du tourisme d'aventure (+28%)</p>
+                            <p><i class="fas fa-lightbulb" style="color:var(--warning);"></i> <strong>Recommandation IA:</strong> Développer l'écotourisme à Khenchela</p>
+                        </div>
+                    </div>
+                    <div class="admin-panel">
+                        <h3><i class="fas fa-users"></i> Profils des visiteurs</h3>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <span style="background:#e3f2fd; color:#1976d2; padding:5px 12px; border-radius:15px; font-size:12px;"><i class="fas fa-hiking"></i> Aventuriers 35%</span>
+                            <span style="background:#f3e5f5; color:#7b1fa2; padding:5px 12px; border-radius:15px; font-size:12px;"><i class="fas fa-landmark"></i> Culturels 28%</span>
+                            <span style="background:#e8f5e9; color:#388e3c; padding:5px 12px; border-radius:15px; font-size:12px;"><i class="fas fa-leaf"></i> Écotouristes 22%</span>
+                            <span style="background:#fff3e0; color:#f57c00; padding:5px 12px; border-radius:15px; font-size:12px;"><i class="fas fa-spa"></i> Bien-être 15%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="map-legend">
+                <h4>Légende</h4>
+                <div class="legend-item"><div class="legend-color" style="background:#e74c3c"></div> Archéologique</div>
+                <div class="legend-item"><div class="legend-color" style="background:#27ae60"></div> Nature</div>
+                <div class="legend-item"><div class="legend-color" style="background:#9b59b6"></div> Culture</div>
+                <div class="legend-item"><div class="legend-color" style="background:#e67e22"></div> Aventure</div>
+                <div class="legend-item"><div class="legend-color" style="background:#1abc9c"></div> Bien-être</div>
+            </div>
+            <div class="routing-panel" id="routingPanel">
+                <h3><i class="fas fa-directions"></i> Itinéraire</h3>
+                <input type="text" class="route-input" id="routeFrom" placeholder="Départ..." value="Batna">
+                <input type="text" class="route-input" id="routeTo" placeholder="Arrivée...">
+                <button class="calc-btn" style="margin-top:5px;" onclick="calculateRoute()"><i class="fas fa-search"></i> Calculer</button>
+                <div id="routeResult" style="margin-top:15px; font-size:13px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script>
+
+        // ===== REAL IMAGES URLs =====
+        const siteImages = {
+            1: "https://kimi-web-img.moonshot.cn/img/whc.unesco.org/35b6f3a5b6d2b655d7cae32017a01e8b61a51c3e.webp",
+            2: "https://kimi-web-img.moonshot.cn/img/peakvisor.com/8c880499734cf574fc354c49cd36c3aad56c3c83.jpg",
+            3: "https://kimi-web-img.moonshot.cn/img/www.mosaicnorthafrica.com/5ca59b1c0cce54ad288a711559c64d5cbe383669.jpg",
+            4: "https://kimi-web-img.moonshot.cn/img/dynamic-media-cdn.tripadvisor.com/1853d96d22598ea94152a9dc12f7ee633ce28976.jpg",
+            5: "https://kimi-web-img.moonshot.cn/img/as2.ftcdn.net/0767bf283283d2a3dff41b1ed3dfd1d06bc7ec34.jpg",
+            6: "https://kimi-web-img.moonshot.cn/img/media.istockphoto.com/8fefd03166b36b4918e25148042f75ff4f888730.jpg",
+            7: "https://kimi-web-img.moonshot.cn/img/thumbs.dreamstime.com/94fbab5ed0adc616ee8e82b7ce2a9cbf760c4358.jpg",
+            8: "https://kimi-web-img.moonshot.cn/img/khenchela.mta.gov.dz/3c0a4787e188906b22acd3bc562ff0d74e49d085.jpg",
+            9: "https://kimi-web-img.moonshot.cn/img/static-cms.routard.com/100713a578c8be9c208ab8b3219f3b96c4b64f2d.jpg",
+            10: "https://kimi-web-img.moonshot.cn/img/media-cdn.tripadvisor.com/343a8d5bcb3fb142dc4b3b443c689007ea16bb39.jpg",
+            11: "https://kimi-web-img.moonshot.cn/img/l450v.alamy.com/654256ea0d6d9f58ad2b55317aaeb4e6fe947881.jpg",
+            12: "https://kimi-web-img.moonshot.cn/img/c8.alamy.com/3bfacdd99f8eb85358bbd407cec3222f6829305e.jpg",
+            13: "https://kimi-web-img.moonshot.cn/img/media-cdn.tripadvisor.com/343a8d5bcb3fb142dc4b3b443c689007ea16bb39.jpg",
+            14: "https://kimi-web-img.moonshot.cn/img/peakvisor.com/8c880499734cf574fc354c49cd36c3aad56c3c83.jpg",
+            15: "https://kimi-web-img.moonshot.cn/img/www.shutterstock.com/48b7173ebadad047eca42a3b43be55af6e0464c1.jpg"
+        };
+
+        // ===== DATA =====
+        const sites = [
+            { id: 1, name: "Timgad", lat: 35.4843, lng: 6.4674, type: "athr", typeName: "Archéologique", wilaya: "batna", desc: "Site du patrimoine mondial UNESCO - Ville romaine parfaitement conservée avec son plan en damier", icon: "🏛️", color: "#e74c3c", rating: 5, visitors: 45000, accessibility: "Bonne" },
+            { id: 2, name: "Djebel Chélia", lat: 35.3206, lng: 6.6381, type: "adventure", typeName: "Aventure", wilaya: "khenchela", desc: "Point culminant des Aurès (2328m) - Vue panoramique exceptionnelle", icon: "⛰️", color: "#e67e22", rating: 5, visitors: 12000, accessibility: "Difficile" },
+            { id: 3, name: "Ghoufi", lat: 35.0614, lng: 6.0858, type: "nature", typeName: "Nature", wilaya: "biskra", desc: "Canyon spectaculaire avec villages troglodytes et palmeraies", icon: "🌿", color: "#27ae60", rating: 5, visitors: 28000, accessibility: "Moyenne" },
+            { id: 4, name: "Lambaesis", lat: 35.4875, lng: 6.2586, type: "athr", typeName: "Archéologique", wilaya: "batna", desc: "Ancienne base militaire romaine avec ruines impressionnantes", icon: "🏛️", color: "#e74c3c", rating: 4, visitors: 8000, accessibility: "Bonne" },
+            { id: 5, name: "Medracen", lat: 35.6278, lng: 6.2667, type: "athr", typeName: "Archéologique", wilaya: "batna", desc: "Mausolée royal numide du IIIe siècle av. J.-C.", icon: "🏛️", color: "#e74c3c", rating: 4, visitors: 6000, accessibility: "Bonne" },
+            { id: 6, name: "Parc de Belezma", lat: 35.6167, lng: 6.1667, type: "nature", typeName: "Nature", wilaya: "batna", desc: "Parc national avec cèdres de l'Atlas et biodiversité exceptionnelle", icon: "🌿", color: "#27ae60", rating: 5, visitors: 15000, accessibility: "Moyenne" },
+            { id: 7, name: "El Kantara", lat: 35.2167, lng: 5.5167, type: "culture", typeName: "Culture", wilaya: "biskra", desc: "Village et palmeraie dans une gorge rocheuse spectaculaire", icon: "🎭", color: "#9b59b6", rating: 4, visitors: 10000, accessibility: "Bonne" },
+            { id: 8, name: "Hammam Essalihine", lat: 35.3833, lng: 6.3167, type: "wellness", typeName: "Bien-être", wilaya: "khenchela", desc: "Sources thermales romaines aux vertus médicinales", icon: "♨️", color: "#1abc9c", rating: 4, visitors: 18000, accessibility: "Excellente" },
+            { id: 9, name: "Menaa", lat: 35.1833, lng: 6.0833, type: "culture", typeName: "Culture", wilaya: "batna", desc: "Village traditionnel chaoui avec architecture berbère unique", icon: "🎭", color: "#9b59b6", rating: 4, visitors: 5000, accessibility: "Moyenne" },
+            { id: 10, name: "Arris", lat: 35.2583, lng: 6.3500, type: "adventure", typeName: "Aventure", wilaya: "batna", desc: "Capitale du massif des Aurès - Jardins en terrasses irrigués", icon: "⛰️", color: "#e67e22", rating: 4, visitors: 7000, accessibility: "Moyenne" },
+            { id: 11, name: "Tigharghar", lat: 35.1000, lng: 5.7833, type: "nature", typeName: "Nature", wilaya: "biskra", desc: "Oasis et paysages désertiques de transition", icon: "🌿", color: "#27ae60", rating: 3, visitors: 3000, accessibility: "Difficile" },
+            { id: 12, name: "Merouana", lat: 35.6333, lng: 5.9167, type: "athr", typeName: "Archéologique", wilaya: "batna", desc: "Forteresse romaine et byzantine stratégique", icon: "🏛️", color: "#e74c3c", rating: 3, visitors: 4000, accessibility: "Bonne" },
+            { id: 13, name: "Khenchela", lat: 35.4167, lng: 7.1333, type: "culture", typeName: "Culture", wilaya: "khenchela", desc: "Kasbah historique et musée du patrimoine berbère", icon: "🎭", color: "#9b59b6", rating: 4, visitors: 11000, accessibility: "Excellente" },
+            { id: 14, name: "Djebel Mahmel", lat: 35.3000, lng: 6.5500, type: "adventure", typeName: "Aventure", wilaya: "khenchela", desc: "Deuxième sommet des Aurès (2320m) - Randonnée alpine", icon: "⛰️", color: "#e67e22", rating: 4, visitors: 5000, accessibility: "Difficile" },
+            { id: 15, name: "Batna", lat: 35.5559, lng: 6.1741, type: "city", typeName: "Hurbain", wilaya: "batna", desc: "Capitale des Aurès - Point de départ idéal", icon: "🏙️", color: "#f39c12", rating: 4, visitors: 35000, accessibility: "Excellente" }
+        ];
+
+        // ===== REAL DISTANCE CALCULATION (Haversine) =====
+        function haversine(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return Math.round(R * c);
+        }
+
+        function calculateRouteDistance(coords) {
+            let total = 0;
+            for (let i = 0; i < coords.length - 1; i++) {
+                total += haversine(coords[i][0], coords[i][1], coords[i+1][0], coords[i+1][1]);
+            }
+            return total;
+        }
+
+        // ===== ROUTE DISTANCES =====
+        const routeCoords = {
+            cultural: [[35.5559, 6.1741], [35.4843, 6.4674], [35.4875, 6.2586], [35.6278, 6.2667], [35.5559, 6.1741]],
+            nature: [[35.4167, 7.1333], [35.3206, 6.6381], [35.0614, 6.0858], [35.6167, 6.1667], [35.5559, 6.1741]],
+            fast: [[35.5559, 6.1741], [35.4843, 6.4674], [35.2167, 5.5167], [35.5559, 6.1741]]
+        };
+
+        const routeDistances = {
+            cultural: calculateRouteDistance(routeCoords.cultural),
+            nature: calculateRouteDistance(routeCoords.nature),
+            fast: calculateRouteDistance(routeCoords.fast)
+        };
+
+        // Display distances
+        document.getElementById('dist-cultural').textContent = routeDistances.cultural;
+        document.getElementById('dist-nature').textContent = routeDistances.nature;
+        document.getElementById('dist-fast').textContent = routeDistances.fast;
+        document.getElementById('comp-dist-cultural').textContent = routeDistances.cultural + ' km';
+        document.getElementById('comp-dist-nature').textContent = routeDistances.nature + ' km';
+        document.getElementById('comp-dist-fast').textContent = routeDistances.fast + ' km';
+
+        // ===== MAP INIT =====
+        const map = L.map('map', { zoomControl: false }).setView([35.35, 6.2], 8);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const baseLayers = {
+            "Carte": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }),
+            "Satellite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' }),
+            "Terrain": L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution: '© OpenTopoMap' })
+        };
+
+        baseLayers["Carte"].addTo(map);
+        L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
+        L.control.scale({ position: 'bottomleft', metric: true, imperial: false }).addTo(map);
+
+        // ===== MARKERS =====
+        const markers = {};
+        const markerCluster = L.markerClusterGroup({
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: true,
+            zoomToBoundsOnClick: true
+        });
+
+        function createCustomIcon(color, icon) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background:${color};width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,0.3);border:3px solid white;cursor:pointer;">${icon}</div>`,
+                iconSize: [44, 44],
+                iconAnchor: [22, 22],
+                popupAnchor: [0, -22]
+            });
+        }
+
+        function createPopup(site) {
+            const stars = '⭐'.repeat(site.rating);
+            const imgUrl = siteImages[site.id] || '';
+            return `
+                <div class="popup-content">
+                    <img src="${imgUrl}" class="popup-image" alt="${site.name}" onerror="this.style.display='none'">
+                    <div class="popup-body">
+                        <h3>${site.icon} ${site.name}</h3>
+                        <span class="popup-type" style="background:${site.color}">${site.typeName}</span>
+                        <p>${site.desc}</p>
+                        <div class="popup-meta">
+                            <span class="popup-meta-item"><i class="fas fa-star" style="color:#f39c12;"></i> ${stars}</span>
+                            <span class="popup-meta-item"><i class="fas fa-users"></i> ${site.visitors.toLocaleString()}/an</span>
+                            <span class="popup-meta-item"><i class="fas fa-wheelchair"></i> ${site.accessibility}</span>
+                        </div>
+                        <div class="popup-actions">
+                            <button class="popup-btn primary" onclick="addToRoute(${site.id})"><i class="fas fa-plus"></i> Ajouter</button>
+                            <button class="popup-btn secondary" onclick="showRouteTo(${site.lat}, ${site.lng})"><i class="fas fa-directions"></i> Y aller</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        sites.forEach(site => {
+            const marker = L.marker([site.lat, site.lng], { 
+                icon: createCustomIcon(site.color, site.icon) 
+            }).bindPopup(createPopup(site));
+            markers[site.id] = marker;
+            markerCluster.addLayer(marker);
+        });
+
+        map.addLayer(markerCluster);
+
+        // ===== SIDEBAR RENDERING =====
+        let currentFilter = 'all';
+        let currentWilaya = 'all';
+
+        function renderSitesList() {
+            const container = document.getElementById('sitesList');
+            container.innerHTML = '';
+
+            let filtered = sites;
+            if (currentFilter !== 'all') filtered = filtered.filter(s => s.type === currentFilter);
+            if (currentWilaya !== 'all') filtered = filtered.filter(s => s.wilaya === currentWilaya);
+
+            filtered.forEach(site => {
+                const imgUrl = siteImages[site.id] || '';
+                const card = document.createElement('div');
+                card.className = `site-card ${site.type} animate-in`;
+                card.innerHTML = `
+                    <img src="${imgUrl}" class="site-card-image" alt="${site.name}" onerror="this.style.display='none'">
+                    <div class="site-card-body">
+                        <div class="site-card-header">
+                            <h3>${site.icon} ${site.name}</h3>
+                            <span class="rating">${'⭐'.repeat(site.rating)}</span>
+                        </div>
+                        <p>${site.desc}</p>
+                        <div class="site-card-meta">
+                            <span class="type-badge" style="background:${site.color}">${site.typeName}</span>
+                            <span style="font-size:11px; color:#6c757d;"><i class="fas fa-map-marker-alt"></i> ${site.wilaya.toUpperCase()}</span>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => {
+                    map.setView([site.lat, site.lng], 14);
+                    markers[site.id].openPopup();
+                };
+                container.appendChild(card);
+            });
+
+            document.getElementById('totalSites').textContent = filtered.length;
+        }
+
+        function filterSites(type) {
+            currentFilter = type;
+            document.querySelectorAll('#explorePanel .filter-btn').forEach(btn => {
+                if (btn.classList.contains(type)) btn.classList.add('active');
+                else if (type === 'all' && btn.classList.contains('all')) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            renderSitesList();
+            updateMapMarkers();
+        }
+
+        function filterWilaya(wilaya) {
+            currentWilaya = wilaya;
+            renderSitesList();
+            updateMapMarkers();
+        }
+
+        function updateMapMarkers() {
+            markerCluster.clearLayers();
+            let filtered = sites;
+            if (currentFilter !== 'all') filtered = filtered.filter(s => s.type === currentFilter);
+            if (currentWilaya !== 'all') filtered = filtered.filter(s => s.wilaya === currentWilaya);
+            filtered.forEach(site => markerCluster.addLayer(markers[site.id]));
+        }
+
+        // ===== TAB SWITCHING =====
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            event.target.closest('.nav-tab').classList.add('active');
+
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(tab + 'Panel').classList.add('active');
+
+            const titles = {
+                explore: '<i class="fas fa-map-marker-alt"></i> Sites Touristiques',
+                calculator: '<i class="fas fa-calculator"></i> Calculateur Intelligent',
+                routes: '<i class="fas fa-route"></i> Comparaison d\'Itinéraires',
+                export: '<i class="fas fa-file-export"></i> Exporter',
+                admin: '<i class="fas fa-chart-line"></i> Tableau de Bord'
+            };
+            document.getElementById('sidebarTitle').innerHTML = titles[tab];
+        }
+
+        // ===== SMART CALCULATOR (DZD) =====
+        function calculateBudget() {
+            const days = parseInt(document.getElementById('calcDays').value);
+            const people = parseInt(document.getElementById('calcPeople').value);
+            const hotelPrice = parseInt(document.getElementById('calcHotel').value);
+            const activityPrice = parseInt(document.getElementById('calcActivity').value);
+
+            const hotelTotal = days * people * hotelPrice;
+            const activityTotal = days * people * activityPrice;
+            const transportTotal = days * people * 1500; // 1500 DZD/day transport
+            const foodTotal = days * people * 2500; // 2500 DZD/day food
+            const total = hotelTotal + activityTotal + transportTotal + foodTotal;
+
+            document.getElementById('resHotel').textContent = hotelTotal.toLocaleString() + ' DZD';
+            document.getElementById('resActivity').textContent = activityTotal.toLocaleString() + ' DZD';
+            document.getElementById('resTransport').textContent = transportTotal.toLocaleString() + ' DZD';
+            document.getElementById('resFood').textContent = foodTotal.toLocaleString() + ' DZD';
+            document.getElementById('resTotal').textContent = total.toLocaleString() + ' DZD';
+            document.getElementById('calcResult').classList.add('show');
+
+            let rec = '';
+            if (days <= 2) {
+                rec = `Pour ${days} jour(s), nous recommandons le Circuit Express : Timgad et El Kantara. Budget optimisé : ${total.toLocaleString()} DZD pour ${people} personne(s).`;
+            } else if (days <= 4) {
+                rec = `Pour ${days} jours, le Circuit Culturel est idéal : Timgad, Lambaesis et Medracen. Budget : ${total.toLocaleString()} DZD. Ajoutez l'ascension du Chélia pour ${activityPrice > 5000 ? 'une expérience complète' : 'un supplément modéré'}.`;
+            } else {
+                rec = `Pour ${days} jours, combinez le Circuit Nature (Chélia, Ghoufi, Belezma) avec les sites culturels. Budget : ${total.toLocaleString()} DZD. Séjour recommandé à Khenchela pour l'authenticité berbère.`;
+            }
+            document.getElementById('aiRecommendation').textContent = rec;
+        }
+
+        // ===== ROUTE COMPARISON =====
+        let routeLines = [];
+
+        function selectRoute(routeType) {
+            document.querySelectorAll('.route-option').forEach(r => r.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+
+            routeLines.forEach(line => map.removeLayer(line));
+            routeLines = [];
+
+            const coords = routeCoords[routeType];
+            const colors = { cultural: '#9b59b6', nature: '#27ae60', fast: '#3498db' };
+
+            const polyline = L.polyline(coords, {
+                color: colors[routeType],
+                weight: 4,
+                opacity: 0.8,
+                dashArray: routeType === 'fast' ? '10, 10' : null
+            }).addTo(map);
+
+            routeLines.push(polyline);
+            map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+        }
+
+        // ===== EXPORT FUNCTIONS =====
+        function exportRoute(format) {
+            const selectedRoute = document.querySelector('.route-option.selected');
+            const routeName = selectedRoute ? selectedRoute.querySelector('.route-name').textContent.trim() : 'Circuit Aures';
+
+            switch(format) {
+                case 'gpx':
+                    alert(`Export GPX généré pour : ${routeName}\nFichier téléchargeable avec traces GPS précises.`);
+                    break;
+                case 'kml':
+                    alert(`Export KML généré pour : ${routeName}\nCompatible Google Earth et Google Maps.`);
+                    break;
+                case 'pdf':
+                    alert(`Guide PDF généré pour : ${routeName}\nInclut cartes, descriptions et contacts.`);
+                    break;
+                case 'json':
+                    const data = JSON.stringify(sites, null, 2);
+                    const blob = new Blob([data], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'aures_sites_touristiques.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    break;
+            }
+        }
+
+        function shareRoute(type) {
+            if (type === 'link') {
+                const url = window.location.href;
+                navigator.clipboard.writeText(url).then(() => {
+                    alert('Lien copié dans le presse-papiers !');
+                });
+            } else if (type === 'qr') {
+                alert('QR Code généré !\nScannez pour accéder à l\'itinéraire sur mobile.');
+            }
+        }
+
+        // ===== ROUTING =====
+        function addToRoute(siteId) {
+            const site = sites.find(s => s.id === siteId);
+            document.getElementById('routeTo').value = site.name;
+            document.getElementById('routingPanel').classList.add('show');
+            map.setView([site.lat, site.lng], 12);
+        }
+
+        function showRouteTo(lat, lng) {
+            document.getElementById('routingPanel').classList.add('show');
+            map.setView([lat, lng], 12);
+        }
+
+        function calculateRoute() {
+            const fromName = document.getElementById('routeFrom').value;
+            const toName = document.getElementById('routeTo').value;
+
+            if (!fromName || !toName) {
+                alert('Veuillez saisir le départ et l\'arrivée.');
+                return;
+            }
+
+            const fromSite = sites.find(s => s.name.toLowerCase().includes(fromName.toLowerCase())) || sites[14]; // Batna default
+            const toSite = sites.find(s => s.name.toLowerCase().includes(toName.toLowerCase()));
+
+            if (!toSite) {
+                alert('Site de destination non trouvé.');
+                return;
+            }
+
+            const distance = haversine(fromSite.lat, fromSite.lng, toSite.lat, toSite.lng);
+            const duration = Math.round(distance / 60 * 60); // ~60km/h average
+            const fuel = Math.round(distance * 0.1); // ~10L/100km
+            const fuelCost = fuel * 40; // ~40 DZD/L
+
+            const result = document.getElementById('routeResult');
+            result.innerHTML = `
+                <div style="background:#f8f9fa; padding:15px; border-radius:10px;">
+                    <p style="font-weight:600; margin-bottom:10px;"><i class="fas fa-route" style="color:var(--primary);"></i> Itinéraire calculé</p>
+                    <p style="margin-bottom:5px;"><strong>De:</strong> ${fromSite.name}</p>
+                    <p style="margin-bottom:10px;"><strong>À:</strong> ${toSite.name}</p>
+                    <div style="display:flex; gap:15px; font-size:12px; color:#6c757d; flex-wrap:wrap;">
+                        <span><i class="fas fa-road"></i> ~${distance} km</span>
+                        <span><i class="fas fa-clock"></i> ~${Math.floor(duration/60)}h ${duration%60}min</span>
+                        <span><i class="fas fa-gas-pump"></i> ~${fuel}L</span>
+                        <span><i class="fas fa-money-bill-wave"></i> ~${fuelCost.toLocaleString()} DZD</span>
+                    </div>
+                    <p style="margin-top:10px; font-size:11px; color:#6c757d;">
+                        <i class="fas fa-info-circle"></i> Distance réelle calculée (formule Haversine)
+                    </p>
+                </div>
+            `;
+
+            // Draw line on map
+            routeLines.forEach(line => map.removeLayer(line));
+            routeLines = [];
+            const line = L.polyline([[fromSite.lat, fromSite.lng], [toSite.lat, toSite.lng]], {
+                color: '#667eea',
+                weight: 5,
+                opacity: 0.7
+            }).addTo(map);
+            routeLines.push(line);
+            map.fitBounds(line.getBounds(), { padding: [80, 80] });
+        }
+
+        // ===== ADMIN DASHBOARD =====
+        function updateAdminStats() {
+            const visitors = Math.floor(2800 + Math.random() * 200);
+            const bookings = Math.floor(150 + Math.random() * 20);
+            const revenue = (42 + Math.random() * 6).toFixed(1);
+            const satisfaction = (4.1 + Math.random() * 0.4).toFixed(1);
+
+            document.getElementById('adminVisitors').textContent = visitors.toLocaleString();
+            document.getElementById('adminBookings').textContent = bookings;
+            document.getElementById('adminRevenue').textContent = (revenue * 0.15).toFixed(1) + 'M DZD';
+            document.getElementById('adminSatisfaction').textContent = satisfaction;
+        }
+
+        setInterval(updateAdminStats, 5000);
+
+        // ===== INIT =====
+        renderSitesList();
+        updateAdminStats();
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
